@@ -175,6 +175,7 @@ def create_feed(
     root: Path = ROOT,
     previous: bytes | None = None,
     now: Instant | None = None,
+    targets: tuple[str, ...] = tuple(TARGET_SUFFIXES),
 ) -> None:
     version_tuple(version)
     keys = public_keys(root)
@@ -201,7 +202,8 @@ def create_feed(
             raise ValueError("Refusing to publish a feed rollback")
     output.mkdir(parents=True, exist_ok=False)
     assets: list[dict[str, object]] = []
-    for target, suffix in TARGET_SUFFIXES.items():
+    for target in targets:
+        suffix = TARGET_SUFFIXES[target]
         archive = archives / f"iOpenPod-{version}-{suffix}"
         if not 0 < archive.stat().st_size <= MAX_ARCHIVE:
             raise ValueError("Release archive exceeds the supported size")

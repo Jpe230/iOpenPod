@@ -74,7 +74,7 @@ def test_authenticates_exact_release_and_derives_download_destination() -> None:
     asset = release.asset("windows-x86_64")
     assert (
         asset.url
-        == "https://github.com/TheRealSavi/iOpenPod/releases/download/v2.0.2/iOpenPod-2.0.2-Windows-AMD64.zip"
+        == f"https://github.com/{REPOSITORY}/releases/download/v2.0.2/iOpenPod-2.0.2-Windows-AMD64.zip"
     )
     assert asset.executable_sha256 == "b" * 64
     with pytest.raises(ValueError, match="no supported download"):
@@ -99,6 +99,7 @@ def test_rejects_tampering_and_unknown_signer() -> None:
         (1, "macos-arm64", "macOS-arm64.zip"),
         (1, "macos-x86_64", "macOS-x86_64.zip"),
         (1, "linux-x86_64", "Linux-x86_64.tar.gz"),
+        (2, "windows-arm64", "Windows-arm64.zip"),
         (2, "windows-x86_64", "Windows-x86_64.zip"),
         (2, "macos-arm64", "sparkle-update-macOS-arm64.zip"),
         (2, "macos-x86_64", "sparkle-update-macOS-x86_64.zip"),
@@ -113,7 +114,7 @@ def test_signed_protocol_selects_exact_current_or_legacy_archive(
     assert asset.updater_protocol == protocol
     assert asset.filename == f"iOpenPod-2.0.2-{suffix}"
     assert asset.url == (
-        f"https://github.com/TheRealSavi/iOpenPod/releases/download/v2.0.2/"
+        f"https://github.com/{REPOSITORY}/releases/download/v2.0.2/"
         f"iOpenPod-2.0.2-{suffix}"
     )
 

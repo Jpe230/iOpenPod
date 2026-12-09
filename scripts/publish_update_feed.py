@@ -15,6 +15,7 @@ from typing import cast
 from scripts.update_feed import ROOT, create_feed
 
 from iOpenPod.app.updates.releases import (
+    FEED_BRANCH,
     REPOSITORY,
     TARGET_SUFFIXES,
     read_json,
@@ -57,7 +58,7 @@ def publish(version: str, archives: Path, output: Path) -> str:
     if latest.get("id") != release.get("id"):
         raise ValueError("Only the current latest release can update the stable feed")
     published = cast("list[dict[str, object]]", release["assets"])
-    for suffix in TARGET_SUFFIXES.values():
+    for suffix in (TARGET_SUFFIXES["windows-arm64"],):
         path = archives / f"iOpenPod-{version}-{suffix}"
         asset = next(
             (item for item in published if item.get("name") == path.name), None
@@ -76,7 +77,7 @@ def publish(version: str, archives: Path, output: Path) -> str:
     base_tree = None
     previous = None
     try:
-        reference = _api("git/ref/heads/update-feed")
+        reference = _api(f"git/ref/heads/{FEED_BRANCH}")
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
@@ -103,9 +104,17 @@ def publish(version: str, archives: Path, output: Path) -> str:
     )
     if len(seed) != 32:
         raise ValueError("Invalid Ed25519 signing seed")
-    create_feed(archives, output, version, seed, root=ROOT, previous=previous)
+    create_feed(
+        archives,
+        output,
+        version,
+        seed,
+        root=ROOT,
+        previous=previous,
+        targets=("windows-arm64",),
+    )
     entries: list[dict[str, object]] = []
-    for name in ("stable.json", "macos-arm64.xml", "macos-x86_64.xml"):
+    for name in ("stable.json",):
         blob = _api(
             "git/blobs",
             {
@@ -131,9 +140,13 @@ def publish(version: str, archives: Path, output: Path) -> str:
     sha = str(commit["sha"])
     if parent:
         # Concurrent publication creates a sibling commit and cannot fast-forward.
-        _api("git/refs/heads/update-feed", {"sha": sha, "force": False}, method="PATCH")
+        _api(
+            f"git/refs/heads/{FEED_BRANCH}",
+            {"sha": sha, "force": False},
+            method="PATCH",
+        )
     else:
-        _api("git/refs", {"ref": "refs/heads/update-feed", "sha": sha})
+        _api("git/refs", {"ref": f"refs/heads/{FEED_BRANCH}", "sha": sha})
     return sha
 
 

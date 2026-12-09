@@ -13,9 +13,10 @@ from typing import cast
 from Crypto.Signature import eddsa
 from whenever import Instant, OffsetDateTime, TimeDelta, hours, minutes, seconds
 
-REPOSITORY = "TheRealSavi/iOpenPod"
+REPOSITORY = "Jpe230/iOpenPod"
+FEED_BRANCH = "arm64-update-feed"
 FEED_URL = (
-    "https://raw.githubusercontent.com/TheRealSavi/iOpenPod/update-feed/stable.json"
+    f"https://raw.githubusercontent.com/{REPOSITORY}/{FEED_BRANCH}/stable.json"
 )
 RELEASES_URL = f"https://github.com/{REPOSITORY}/releases"
 MAX_METADATA = 256 * 1024
@@ -24,12 +25,14 @@ MAX_ARCHIVE = 2 * 1024**3
 MAX_LIFETIME = hours(90 * 24)
 SIGNING_CONTEXT = b"iOpenPod application release metadata v1\x00"
 TARGET_LAYOUTS = {
+    "windows-arm64": "windows-onefile-v1",
     "windows-x86_64": "windows-onefile-v1",
     "macos-arm64": "macos-app-v1",
     "macos-x86_64": "macos-app-v1",
     "linux-x86_64": "linux-managed-v1",
 }
 TARGET_SUFFIXES = {
+    "windows-arm64": "Windows-arm64.zip",
     "windows-x86_64": "Windows-x86_64.zip",
     "macos-arm64": "sparkle-update-macOS-arm64.zip",
     "macos-x86_64": "sparkle-update-macOS-x86_64.zip",

@@ -84,7 +84,9 @@ and explains how to configure a native `fpcalc` build; fingerprinting needs that
 tool. Neither setup path selects an emulated x64 media tool on ARM64.
 
 The fork's ARM64 workflow builds a portable executable on a native Windows ARM64
-runner. ARM64 builds omit the signed release identity until the fork has an ARM64
-update feed, and use the SoundFile wheel's ARM64 library. Upstream's bundled
+runner. ARM64 builds trust the fork's dedicated signed feed and use the SoundFile
+wheel's ARM64 library. To publish a release, push an `arm64-v<version>` tag that
+matches the version in `pyproject.toml`. The workflow publishes only the ARM64
+archive and signs its metadata on the fork's `arm64-update-feed` branch. Upstream's bundled
 libusb package currently has no ARM64 Windows wheel, so libusb-based DFU
 operations are unavailable in this build.

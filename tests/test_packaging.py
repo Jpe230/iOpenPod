@@ -313,9 +313,7 @@ def test_freeze_cli_needs_no_media_tools_or_special_flag(
     monkeypatch.setattr(sys, "argv", ["package_app.py", "freeze"])
     monkeypatch.setenv("PATH", "")
     package_app.main()
-    bundles_update_helper = (
-        sys.platform != "darwin" and sysconfig.get_platform() != "win-arm64"
-    )
+    bundles_update_helper = sys.platform != "darwin"
     assert len(commands) == (2 if bundles_update_helper else 1)
     assert bool(embedded) == (sys.platform == "darwin")
     if bundles_update_helper:

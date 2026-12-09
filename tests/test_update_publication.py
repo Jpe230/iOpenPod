@@ -312,7 +312,7 @@ def test_publisher_never_overwrites_a_concurrent_feed_commit(
     ) -> dict[str, object]:
         if data is not None:
             mutations.append((path, data, method))
-            if path == "git/refs/heads/update-feed" and conflict:
+            if path == "git/refs/heads/arm64-update-feed" and conflict:
                 raise urllib.error.HTTPError(
                     "https://api.github.com", 422, "Not a fast forward", Message(), None
                 )
@@ -326,7 +326,7 @@ def test_publisher_never_overwrites_a_concurrent_feed_commit(
                 "assets": entries,
             }
         responses: dict[str, dict[str, object]] = {
-            "git/ref/heads/update-feed": {"object": {"sha": "old-commit"}},
+            "git/ref/heads/arm64-update-feed": {"object": {"sha": "old-commit"}},
             "git/commits/old-commit": {"tree": {"sha": "old-tree"}},
             "git/trees/old-tree": {
                 "tree": [{"path": "stable.json", "sha": "old-blob"}]
@@ -353,14 +353,14 @@ def test_publisher_never_overwrites_a_concurrent_feed_commit(
     commit = next(data for path, data, _ in mutations if path == "git/commits")
     assert commit["parents"] == ["old-commit"]
     assert mutations[-1] == (
-        "git/refs/heads/update-feed",
+        "git/refs/heads/arm64-update-feed",
         {"sha": "new-commits", "force": False},
         "PATCH",
     )
     tree = next(data for path, data, _ in mutations if path == "git/trees")
     assert {
         entry["path"] for entry in cast("list[dict[str, object]]", tree["tree"])
-    } == {"stable.json", "macos-arm64.xml", "macos-x86_64.xml"}
+    } == {"stable.json"}
 
 
 @pytest.mark.parametrize("problem", ["draft", "old", "digest"])

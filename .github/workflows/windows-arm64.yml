@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [windows-arm64]
+    tags: ["arm64-v*"]
+
+concurrency:
+  group: windows-arm64-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -44,3 +49,44 @@ jobs:
           name: iOpenPod-Windows-ARM64
           path: dist/iOpenPod.exe
           if-no-files-found: error
+  publish:
+    if: github.repository == 'Jpe230/iOpenPod' && startsWith(github.ref, 'refs/tags/arm64-v')
+    needs: build
+    runs-on: windows-11-arm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: iOpenPod-Windows-ARM64
+          path: dist
+      - name: Install locked signing environment
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsarm64.bat" || exit /b 1
+          uv sync --locked --managed-python --python cpython-3.12-windows-aarch64 --no-dev --group packaging
+      - name: Publish ARM64 release and signed feed
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IOPENPOD_UPDATE_PRIVATE_KEY: ${{ secrets.IOPENPOD_UPDATE_PRIVATE_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = uv run --no-sync python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
+          if ($env:GITHUB_REF_NAME -ne "arm64-v$version") { throw 'ARM64 tag does not match pyproject.toml' }
+          New-Item -ItemType Directory -Path archives | Out-Null
+          Compress-Archive -LiteralPath dist/iOpenPod.exe -DestinationPath "archives/iOpenPod-$version-Windows-arm64.zip"
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq ".[] | select(.tag_name == `"v$version`") | .id"
+          if (-not $existing) {
+            gh release create "v$version" "archives/iOpenPod-$version-Windows-arm64.zip" --target $env:GITHUB_SHA --title "iOpenPod $version for Windows ARM64" --notes 'Native Windows ARM64 portable build.' --latest
+          } else {
+            Remove-Item -LiteralPath "archives/iOpenPod-$version-Windows-arm64.zip"
+            gh release download "v$version" --pattern "iOpenPod-$version-Windows-arm64.zip" --dir archives
+          }
+          uv run --no-sync python -m scripts.publish_update_feed $version archives signed-feed

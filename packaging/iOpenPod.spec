@@ -21,11 +21,10 @@ config = tomllib.loads((root / "pyproject.toml").read_text())
 version = config["project"]["version"]
 datas = [(str(generated / "licenses"), "licenses")]
 arm64_windows = sysconfig.get_platform() == "win-arm64"
-if not arm64_windows:
-    datas += [(str(generated / "updates/installation.json"), "updates")]
+datas += [(str(generated / "updates/installation.json"), "updates")]
 if sys.platform == "win32":
     datas += [(str(generated / "storage-access/iOpenPod-storage-access.exe"), "storage-access")]
-if sys.platform != "darwin" and not arm64_windows:
+if sys.platform != "darwin":
     helper = "iOpenPod-update.exe" if sys.platform == "win32" else "iOpenPod-update"
     datas += [(str(Path(DISTPATH) / helper), "updates")]
 for package in ("iOpenPod", "device_registry", "iPodDB", "storage", "tzdata"):
