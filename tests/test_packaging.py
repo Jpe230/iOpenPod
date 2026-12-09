@@ -340,6 +340,7 @@ def test_freeze_cli_needs_no_media_tools_or_special_flag(
 def test_windows_embedded_payload_rejects_unwanted_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, message: str
 ) -> None:
+    monkeypatch.setattr(sysconfig, "get_platform", lambda: "win-amd64")
     writers = pytest.importorskip("PyInstaller.archive.writers")
     from scripts import build_windows_access
 
