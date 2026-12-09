@@ -1,6 +1,7 @@
 """Check the built Windows executable and payload before creating an MSIX."""
 
 import sys
+import sysconfig
 import xml.etree.ElementTree as ET
 from importlib import import_module
 from pathlib import Path, PurePosixPath
@@ -44,7 +45,9 @@ def check_windows_bundle(executable: Path) -> None:
         issues.append("Unused scikit-learn sample datasets are bundled")
     if any(path.parts[0] == "sklearn" and "tests" in path.parts for path in payload):
         issues.append("Scikit-learn test fixtures are bundled")
-    if not any(entry[-1] == "l" for entry in archive.toc.values()):
+    if sysconfig.get_platform() != "win-arm64" and not any(
+        entry[-1] == "l" for entry in archive.toc.values()
+    ):
         issues.append("Executable does not embed the startup splash")
     # The bootloader needs init.tcl; the Python Tk binding and full Tcl library
     # would add unused files to every one-file extraction.

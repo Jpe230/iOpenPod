@@ -4,6 +4,7 @@ import os
 import hashlib
 import json
 import sys
+import sysconfig
 import tomllib
 from pathlib import Path
 
@@ -19,7 +20,9 @@ generated = root / "build" / "packaging"
 config = tomllib.loads((root / "pyproject.toml").read_text())
 version = config["project"]["version"]
 datas = [(str(generated / "licenses"), "licenses")]
-datas += [(str(generated / "updates/installation.json"), "updates")]
+arm64_windows = sysconfig.get_platform() == "win-arm64"
+if not arm64_windows:
+    datas += [(str(generated / "updates/installation.json"), "updates")]
 if sys.platform == "win32":
     datas += [(str(generated / "storage-access/iOpenPod-storage-access.exe"), "storage-access")]
 if sys.platform != "darwin":
@@ -94,7 +97,7 @@ a = Analysis(
     optimize=0,
 )
 pyz = PYZ(a.pure)
-if sys.platform == "win32":
+if sys.platform == "win32" and not arm64_windows:
     # SoundFile's upstream wheel has an unpinned static codec build. Use our
     # documented PCM-only build; the app already decodes media through FFmpeg.
     sndfile = root / "build/native-libs/sndfile/libsndfile_x64.dll"
@@ -115,7 +118,7 @@ if sys.platform == "win32":
     a.datas += [("licenses/libsndfile-build-record.json", str(sndfile.parent / "build-record.json"), "DATA")]
 onefile = sys.platform == "win32"
 splash_inputs = []
-if onefile:
+if onefile and not arm64_windows:
     splash = Splash(
         str(root / "src/iOpenPod/assets/icons/icon-128.png"),
         binaries=a.binaries,

@@ -1,4 +1,4 @@
-# ADR-0293: Prepare native Windows ARM development
+# ADR-0301: Prepare native Windows ARM development
 
 - Status: Accepted
 - Date: 2026-11-20

@@ -5,6 +5,7 @@ import logging
 import os
 import subprocess
 import sys
+import sysconfig
 import traceback
 from importlib import import_module
 from importlib.metadata import version
@@ -268,7 +269,8 @@ def check_runtime() -> None:
     assert callable(DeterministicMusicAnalyzer), "Deferred analysis backend missing"
     from storage.platform.libusb_runtime import check_runtime as check_usb_runtime
 
-    check_usb_runtime()
+    if sysconfig.get_platform() != "win-arm64":
+        check_usb_runtime()
     if sys.platform == "win32" and getattr(sys, "frozen", False):
         from storage.platform.windows_scsi_authorization import (
             check_runtime as check_access_runtime,

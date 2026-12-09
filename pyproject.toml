@@ -58,7 +58,7 @@ dependencies = [
     "feedparser>=6.0.12,<7",
     "keyring>=25.6,<26",
     "librosa>=0.11,<0.12",
-    "libusb-package==1.0.30.1",
+    "libusb-package==1.0.30.1 ; sys_platform != 'win32' or platform_machine != 'ARM64'",
     "mutagen>=1.48.1",
     "numba>=0.62.1,<0.63 ; platform_machine == 'x86_64' and sys_platform == 'darwin'",
     "numba>=0.67,<0.68 ; (sys_platform != 'darwin' or platform_machine != 'x86_64') and (sys_platform != 'win32' or platform_machine != 'ARM64')",

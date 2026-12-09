@@ -1,0 +1,46 @@
+name: Windows ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-arm64]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          enable-cache: true
+      - name: Install locked native dependencies
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsarm64.bat" || exit /b 1
+          uv sync --locked --managed-python --python cpython-3.12-windows-aarch64 --no-dev --group packaging
+      - name: Build the portable app
+        run: uv run --no-sync python -m scripts.package_app freeze
+      - name: Verify executable and startup
+        shell: pwsh
+        run: |
+          uv run --no-sync python -c "import pefile; assert pefile.PE('dist/iOpenPod.exe', fast_load=True).FILE_HEADER.Machine == 0xAA64"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv run --no-sync python -m scripts.check_windows_bundle
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = (Resolve-Path dist/iOpenPod.exe).Path
+          $report = Join-Path $env:RUNNER_TEMP 'arm64-smoke.txt'
+          $process = Start-Process -FilePath $exe -ArgumentList "--smoke-test --smoke-test-report `"$report`"" -WorkingDirectory $env:RUNNER_TEMP -WindowStyle Hidden -Wait -PassThru
+          Get-Content -LiteralPath $report -ErrorAction Stop
+          if ($process.ExitCode) { exit $process.ExitCode }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iOpenPod-Windows-ARM64
+          path: dist/iOpenPod.exe
+          if-no-files-found: error

@@ -23,7 +23,7 @@ Private Python installation disables both executable links and Windows registry
 registration. Interpreter discovery selects the pinned version and exact platform
 key within the private directory, allowing earlier versions and architectures to
 coexist. An x64 Windows app running under ARM64 emulation selects x64 tools using
-the interpreter's build architecture. [ADR-0293](0293-prepare-native-windows-arm-development.md)
+the interpreter's build architecture. [ADR-0301](0301-prepare-native-windows-arm-development.md)
 adds native Windows ARM64 application setup; this optional managed analysis
 runtime remains unsupported there.
 If CUDA package setup or

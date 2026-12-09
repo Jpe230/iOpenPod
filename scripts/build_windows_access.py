@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 from importlib import import_module
 from pathlib import Path
 
@@ -23,13 +24,17 @@ def check_helper(data: bytes) -> None:
             raise ValueError("The Storage helper must import only Windows system DLLs")
         if executable.DIRECTORY_ENTRY_LOAD_CONFIG.struct.DependentLoadFlags != 0x800:
             raise ValueError("The Storage helper requires system-only DLL resolution")
-        if executable.FILE_HEADER.Machine != 0x8664:
-            raise ValueError("The Storage helper must match the Windows x64 release")
+        machine = 0xAA64 if sysconfig.get_platform() == "win-arm64" else 0x8664
+        if executable.FILE_HEADER.Machine != machine:
+            raise ValueError(
+                "The Storage helper must match the Windows build architecture"
+            )
 
 
 def build() -> Path:
     if sys.platform != "win32":
         raise ValueError("Build the Windows access helper on Windows")
+    arm64 = sysconfig.get_platform() == "win-arm64"
     installer = (
         Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft Visual Studio/Installer"
     )
@@ -40,7 +45,11 @@ def build() -> Path:
             "-products",
             "*",
             "-requires",
-            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            (
+                "Microsoft.VisualStudio.Component.VC.Tools.ARM64"
+                if arm64
+                else "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+            ),
             "-property",
             "installationPath",
         ],
@@ -50,7 +59,11 @@ def build() -> Path:
     ).stdout.strip()
     if not installation:
         raise ValueError("Install Visual Studio C++ Build Tools on the Windows builder")
-    setup = Path(installation) / "VC/Auxiliary/Build/vcvars64.bat"
+    setup = (
+        Path(installation)
+        / "VC/Auxiliary/Build"
+        / ("vcvarsarm64.bat" if arm64 else "vcvars64.bat")
+    )
     if any(character in str(setup) for character in '%"\r\n'):
         raise ValueError("Unsupported Visual Studio installation path")
     # Only the known setup path enters cmd syntax; compiler arguments use argv.

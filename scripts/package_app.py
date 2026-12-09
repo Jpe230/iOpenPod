@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import tomllib
@@ -193,7 +194,8 @@ def freeze() -> None:
         )
     generate_assets()
     collect_notices()
-    write_build_identity(ROOT, GENERATED, project_version())
+    if sysconfig.get_platform() != "win-arm64":
+        write_build_identity(ROOT, GENERATED, project_version())
     if sys.platform == "win32":
         from scripts.build_windows_access import build
 

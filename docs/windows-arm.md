@@ -82,3 +82,9 @@ Settings > Media Tools installs native FFmpeg and FFprobe from
 has no native Windows ARM64 release package. Automatic setup leaves it uninstalled
 and explains how to configure a native `fpcalc` build; fingerprinting needs that
 tool. Neither setup path selects an emulated x64 media tool on ARM64.
+
+The fork's ARM64 workflow builds a portable executable on a native Windows ARM64
+runner. ARM64 builds omit the signed release identity until the fork has an ARM64
+update feed, and use the SoundFile wheel's ARM64 library. Upstream's bundled
+libusb package currently has no ARM64 Windows wheel, so libusb-based DFU
+operations are unavailable in this build.
