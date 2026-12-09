@@ -1,9 +1,10 @@
-"""Configure native playback and caches for the read-only application bundle."""
+"""Configure native analysis, playback and read-only application bundle caches."""
 
 import ctypes
 import logging
 import os
 import sys
+import sysconfig
 from functools import cache
 from importlib import import_module
 from pathlib import Path
@@ -21,8 +22,17 @@ def close_frozen_splash() -> None:
             )
 
 
+def configure_native_analysis() -> None:
+    """Avoid LLVM's incomplete Windows ARM64 host-CPU scheduling model."""
+    if sys.platform == "win32" and sysconfig.get_platform() == "win-arm64":
+        # LLVM 22 in llvmlite 0.50 aborts during librosa compilation on this Host
+        # CPU. The generic AArch64 target still emits native ARM64 instructions.
+        os.environ.setdefault("NUMBA_CPU_NAME", "generic")
+
+
 def configure_frozen_runtime() -> None:
-    """Prepare the frozen runtime without changing the user's PATH."""
+    """Prepare native analysis and frozen-bundle state without changing PATH."""
+    configure_native_analysis()
     if not getattr(sys, "frozen", False):
         return
     # Installed bundles may be read-only. Keep compiled analysis code in Numba's

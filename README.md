@@ -311,6 +311,10 @@ uv run -m iOpenPod
 <details>
 <summary>Development typing and platform notes</summary>
 
+For **native Windows on Arm**, follow the [ARM64 setup guide](docs/windows-arm.md)
+instead of the initial sync commands above. Its setup script selects ARM64 Python
+and builds the dependencies that do not provide ARM64 wheels.
+
 The typing preparation command gives Pylance and Mypy the same corrected Qt 6.9.3
 annotations on macOS and Whenever 0.11.0 timezone annotations on all platforms.
 It changes development stubs only. Run it after syncing or

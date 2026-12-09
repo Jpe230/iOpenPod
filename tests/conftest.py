@@ -18,6 +18,9 @@ def pytest_configure() -> None:
     """Use Qt's headless platform during automated widget tests."""
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from iOpenPod.app.core.runtime import configure_native_analysis
+
+    configure_native_analysis()
 
 
 @pytest.fixture

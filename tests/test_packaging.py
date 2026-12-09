@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 import textwrap
 import time
 import xml.etree.ElementTree as ET
@@ -219,6 +220,24 @@ def test_unfrozen_launch_preserves_user_runtime_environment(
     assert "NUMBA_CACHE_LOCATOR_CLASSES" not in os.environ
 
 
+@pytest.mark.parametrize("target", ["win-arm64", "win-amd64", "linux-aarch64"])
+def test_native_analysis_uses_generic_cpu_only_for_windows_arm(
+    monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    monkeypatch.setattr(
+        sys, "platform", "linux" if target.startswith("linux") else "win32"
+    )
+    monkeypatch.setattr(sysconfig, "get_platform", lambda: target)
+    monkeypatch.delenv("NUMBA_CPU_NAME", raising=False)
+    runtime.configure_native_analysis()
+    assert os.environ.get("NUMBA_CPU_NAME") == (
+        "generic" if target == "win-arm64" else None
+    )
+    monkeypatch.setenv("NUMBA_CPU_NAME", "user-selected")
+    runtime.configure_native_analysis()
+    assert os.environ["NUMBA_CPU_NAME"] == "user-selected"
+
+
 def test_legacy_runtime_configuration_name_delegates_to_current_contract(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -288,6 +307,9 @@ def test_freeze_cli_needs_no_media_tools_or_special_flag(
 
     monkeypatch.setattr(package_updates, "embed_sparkle", embed_sparkle)
     monkeypatch.setattr(build_windows_access, "build", lambda: tmp_path / "helper.exe")
+    # This tests freeze orchestration, not the release target catalog. Native
+    # Windows ARM64 source development does not yet qualify a release target.
+    monkeypatch.setattr(package_updates, "write_build_identity", lambda *args: None)
     monkeypatch.setattr(sys, "argv", ["package_app.py", "freeze"])
     monkeypatch.setenv("PATH", "")
     package_app.main()

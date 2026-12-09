@@ -3,12 +3,18 @@
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QLocale, QPoint, QRect, Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 
 from iOpenPod.GUI.presentation.scrolling import install_scrolling
+
+
+@pytest.fixture(autouse=True)
+def _english_system_locale(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep English UI assertions independent of the Host's language settings."""
+    monkeypatch.setattr(QLocale, "system", lambda: QLocale("en_US"))
 
 
 def _reset_input(application: QApplication) -> None:
@@ -20,7 +26,7 @@ def _reset_input(application: QApplication) -> None:
     for button in Qt.MouseButton:
         if (
             button.value & (button.value - 1) == 0
-            and application.mouseButtons() & button
+            and QApplication.mouseButtons() & button
         ):
             QTest.mouseRelease(surface, button, delay=0)
     for key in (Qt.Key.Key_Control, Qt.Key.Key_Shift, Qt.Key.Key_Alt, Qt.Key.Key_Meta):

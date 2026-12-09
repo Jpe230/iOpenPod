@@ -84,16 +84,15 @@ def prepare_whenever_typing(root: Path = ROOT) -> bool:
         return False
     source = Path(str(installed.locate_file("whenever/__init__.pyi")))
     corrected = patch_stub(source.read_text(encoding="utf-8"))
-    licenses = {
-        name: Path(
-            str(
-                installed.locate_file(
-                    f"whenever-{SUPPORTED_VERSION}.dist-info/licenses/{name}"
-                )
-            )
-        ).read_text(encoding="utf-8")
-        for name in ("LICENSE", "LICENSE-THIRD-PARTY")
-    }
+    license_root = Path(
+        str(installed.locate_file(f"whenever-{SUPPORTED_VERSION}.dist-info/licenses"))
+    )
+    licenses = {"LICENSE": (license_root / "LICENSE").read_bytes()}
+    # The pure-Python wheel used on Windows ARM64 contains no Rust dependencies
+    # and omits their third-party notice. Native wheels include it; retain it.
+    third_party = license_root / "LICENSE-THIRD-PARTY"
+    if third_party.is_file():
+        licenses[third_party.name] = third_party.read_bytes()
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".whenever-typing-", dir=target.parent) as temporary:
         staged = Path(temporary) / "whenever"
@@ -102,7 +101,7 @@ def prepare_whenever_typing(root: Path = ROOT) -> bool:
         (staged / "py.typed").touch()
         (staged / MARKER).write_text(SUPPORTED_VERSION + "\n", encoding="utf-8")
         for name, content in licenses.items():
-            (staged / name).write_text(content, encoding="utf-8")
+            (staged / name).write_bytes(content)
         _check_output(root, target)
         _clear_output(target)
         staged.rename(target)

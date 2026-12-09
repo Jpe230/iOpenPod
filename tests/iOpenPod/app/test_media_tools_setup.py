@@ -66,6 +66,30 @@ def test_only_missing_tool_packages_are_requested(missing: tuple[str, ...]) -> N
     )
 
 
+@pytest.mark.parametrize("architecture", ["arm64", "aarch64"])
+@pytest.mark.parametrize("missing", [("ffmpeg", "ffprobe", "fpcalc"), ("fpcalc",)])
+def test_windows_arm_setup_never_requests_emulated_media_tools(
+    architecture: str, missing: tuple[str, ...]
+) -> None:
+    host = HostToolEnvironment(
+        "win32", architecture, managers=(("winget", "C:/winget.exe"),)
+    )
+    tools = tuple(
+        MediaToolStatus(name, "" if name in missing else f"C:/{name}.exe")
+        for name in TOOL_NAMES
+    )
+    plan = plan_media_tool_install(host, tools)
+    assert "no native Windows ARM64 package" in plan.explanation
+    if missing == ("fpcalc",):
+        assert not plan.commands
+    else:
+        (command,) = plan.commands
+        assert command.arguments[2] == "BtbN.FFmpeg.GPL.9.0"
+        assert (
+            command.arguments[command.arguments.index("--architecture") + 1] == "arm64"
+        )
+
+
 @pytest.mark.parametrize(
     ("architecture", "prefix", "flag"),
     [

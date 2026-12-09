@@ -66,6 +66,7 @@ def test_notices_exclude_pyobjc_copying_test_and_debug_binary(
         "linux-x86_64/_libwasmtime.so",
         "macos-x86_64/_libwasmtime.dylib",
         "win32-x86_64/_wasmtime.dll",
+        "win32-aarch64/_wasmtime.dll",
     ],
 )
 def test_spec_collects_wasmtime_at_its_runtime_relative_path(

@@ -1771,6 +1771,9 @@ device workflow; those operations retain their own Storage safety requirements.
   store compatibility remains a separate release requirement. See ADR-0080 and
   `docs/licensing.md`.
 - Python 3.12 is the only supported development runtime.
+- Native Windows ARM64 source setup uses ARM64 Python, platform-specific Numba
+  wheels and native C++/Rust builds. See [Windows on Arm](docs/windows-arm.md)
+  and ADR-0293 for runtime policy and remaining qualification limits.
 - UV manages Python, the environment, dependencies, the lockfile, and commands.
 - VS Code and Codex Desktop are the development surfaces.
 - Ruff, Mypy, Pytest, and Rumdl provide formatting, linting, type checking, and

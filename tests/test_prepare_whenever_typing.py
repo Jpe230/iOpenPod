@@ -172,6 +172,25 @@ def test_unsupported_version_removes_only_recognized_generated_output(
     assert not typing_setup.prepare_whenever_typing(tmp_path)
 
 
+@pytest.mark.parametrize("native_wheel", [False, True])
+def test_prepare_retains_notices_present_in_each_wheel_variant(
+    tmp_path: Path, installed_whenever: Path, native_wheel: bool
+) -> None:
+    notice = installed_whenever / "licenses/LICENSE-THIRD-PARTY"
+    if native_wheel:
+        notice.write_text("Native dependency notices\n", encoding="utf-8")
+    else:
+        notice.unlink(missing_ok=True)
+    assert typing_setup.prepare_whenever_typing(tmp_path)
+    copied = tmp_path / "typings/whenever/LICENSE-THIRD-PARTY"
+    assert copied.exists() == native_wheel
+    if native_wheel:
+        assert copied.read_bytes() == notice.read_bytes()
+    assert (tmp_path / "typings/whenever/LICENSE").read_bytes() == (
+        installed_whenever / "licenses/LICENSE"
+    ).read_bytes()
+
+
 @pytest.mark.parametrize("version", ["0.11.0", "0.11.1"])
 @pytest.mark.parametrize("ownership", ["unmarked", "wrong-marker", "extra-file"])
 def test_prepare_preserves_unowned_or_unexpected_output(

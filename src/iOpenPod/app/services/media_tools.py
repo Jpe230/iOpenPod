@@ -151,8 +151,10 @@ def plan_media_tool_install(
             return MediaToolInstallPlan(
                 "WinGet", "These packages require 64-bit Windows.", help_url=help_url
             )
-        packages = (("Gyan.FFmpeg",) if need_ffmpeg else ()) + (
-            ("AcoustID.Chromaprint",) if need_fpcalc else ()
+        native_arm = host.architecture in {"arm64", "aarch64"}
+        ffmpeg_package = "BtbN.FFmpeg.GPL.9.0" if native_arm else "Gyan.FFmpeg"
+        packages = ((ffmpeg_package,) if need_ffmpeg else ()) + (
+            ("AcoustID.Chromaprint",) if need_fpcalc and not native_arm else ()
         )
         commands = tuple(
             InstallCommand(
@@ -167,6 +169,7 @@ def plan_media_tool_install(
                     "winget",
                     "--scope",
                     "user",
+                    *(("--architecture", "arm64") if native_arm else ()),
                     "--accept-package-agreements",
                     "--accept-source-agreements",
                     "--disable-interactivity",
@@ -176,10 +179,16 @@ def plan_media_tool_install(
             for package in packages
         )
         return MediaToolInstallPlan(
-            "WinGet · Gyan FFmpeg / AcoustID Chromaprint",
+            "WinGet · native ARM64 FFmpeg"
+            if native_arm
+            else "WinGet · Gyan FFmpeg / AcoustID Chromaprint",
             "Install missing packages for your Windows account. FFmpeg includes FFprobe. "
             "Install accepts the package and WinGet source agreements. "
-            "On ARM Windows these packages use x64 emulation.",
+            + (
+                "Chromaprint has no native Windows ARM64 package. Configure a native fpcalc build in Settings > Media Tools to enable fingerprinting."
+                if native_arm and need_fpcalc
+                else ""
+            ),
             commands,
             help_url,
         )

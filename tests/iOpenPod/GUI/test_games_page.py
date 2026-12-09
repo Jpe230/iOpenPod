@@ -1516,7 +1516,8 @@ def test_games_runs_off_gui_thread_and_releases_device_reservation(
     deadline = monotonic() + 5
     while context.podcast_controller.busy and monotonic() < deadline:
         APPLICATION.processEvents()
-        QTest.qWait(5)
+        # Native Qt waits can retain the GIL and starve the Python worker.
+        sleep(0.005)
     assert not context.podcast_controller.busy
     page = GamesPage(controller)
     controller.load_games()
