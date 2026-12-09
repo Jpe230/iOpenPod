@@ -25,7 +25,7 @@ if not arm64_windows:
     datas += [(str(generated / "updates/installation.json"), "updates")]
 if sys.platform == "win32":
     datas += [(str(generated / "storage-access/iOpenPod-storage-access.exe"), "storage-access")]
-if sys.platform != "darwin":
+if sys.platform != "darwin" and not arm64_windows:
     helper = "iOpenPod-update.exe" if sys.platform == "win32" else "iOpenPod-update"
     datas += [(str(Path(DISTPATH) / helper), "updates")]
 for package in ("iOpenPod", "device_registry", "iPodDB", "storage", "tzdata"):

@@ -313,9 +313,12 @@ def test_freeze_cli_needs_no_media_tools_or_special_flag(
     monkeypatch.setattr(sys, "argv", ["package_app.py", "freeze"])
     monkeypatch.setenv("PATH", "")
     package_app.main()
-    assert len(commands) == (1 if sys.platform == "darwin" else 2)
+    bundles_update_helper = (
+        sys.platform != "darwin" and sysconfig.get_platform() != "win-arm64"
+    )
+    assert len(commands) == (2 if bundles_update_helper else 1)
     assert bool(embedded) == (sys.platform == "darwin")
-    if sys.platform != "darwin":
+    if bundles_update_helper:
         assert commands[0][-1].endswith("update-helper.spec")
     assert commands[-1][-1].endswith("iOpenPod.spec")
     assert commands[0][:3] == [sys.executable, "-m", "PyInstaller"]

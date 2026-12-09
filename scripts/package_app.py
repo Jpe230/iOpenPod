@@ -200,7 +200,7 @@ def freeze() -> None:
         from scripts.build_windows_access import build
 
         build()
-    if sys.platform != "darwin":
+    if sys.platform != "darwin" and sysconfig.get_platform() != "win-arm64":
         subprocess.run(
             [
                 sys.executable,
